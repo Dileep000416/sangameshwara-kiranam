@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { X, UploadCloud } from "lucide-react";
 import { api, ApiRequestError } from "@/lib/api";
@@ -16,18 +17,29 @@ interface ProductFormModalProps {
 
 const PLACEHOLDER_IMAGE = "/products/placeholder.svg";
 
-export function ProductFormModal({ product, categories, onClose, onSaved }: ProductFormModalProps) {
+export function ProductFormModal({
+  product,
+  categories,
+  onClose,
+  onSaved,
+}: ProductFormModalProps) {
   const { showToast } = useToast();
   const isEditing = Boolean(product);
 
   const [productName, setProductName] = useState(product?.productName ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
-  const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.categoryId ?? "");
+  const [categoryId, setCategoryId] = useState(
+    product?.categoryId ?? categories[0]?.categoryId ?? ""
+  );
   const [brand, setBrand] = useState(product?.brand ?? "");
   const [price, setPrice] = useState(String(product?.price ?? ""));
-  const [originalPrice, setOriginalPrice] = useState(String(product?.originalPrice ?? ""));
+  const [originalPrice, setOriginalPrice] = useState(
+    String(product?.originalPrice ?? "")
+  );
   const [unit, setUnit] = useState(product?.unit ?? "1 kg");
-  const [stockQuantity, setStockQuantity] = useState(String(product?.stockQuantity ?? "0"));
+  const [stockQuantity, setStockQuantity] = useState(
+    String(product?.stockQuantity ?? "0")
+  );
   const [featured, setFeatured] = useState(product?.featured ?? false);
   const [active, setActive] = useState(product?.active ?? true);
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
@@ -36,11 +48,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!categoryId && categories[0]) setCategoryId(categories[0].categoryId);
-  }, [categories, categoryId]);
-
-  async function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImageUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -50,8 +60,10 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
     }
 
     setIsUploading(true);
+
     try {
-      const { uploadUrl, key, publicUrl } = await api.admin.getUploadUrl(file.type);
+      const { uploadUrl, key, publicUrl } =
+        await api.admin.getUploadUrl(file.type);
 
       const putResponse = await fetch(uploadUrl, {
         method: "PUT",
@@ -81,12 +93,19 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
     const originalPriceNum = Number(originalPrice);
     const stockNum = Number(stockQuantity);
 
-    if (!productName.trim() || !categoryId || Number.isNaN(priceNum) || Number.isNaN(originalPriceNum)) {
+    if (
+      !productName.trim() ||
+      !categoryId ||
+      Number.isNaN(priceNum) ||
+      Number.isNaN(originalPriceNum)
+    ) {
       setError("Please fill in all required fields with valid values.");
       return;
     }
 
-    const category = categories.find((c) => c.categoryId === categoryId);
+    const category = categories.find(
+      (c) => c.categoryId === categoryId
+    );
 
     const payload = {
       productName: productName.trim(),
@@ -105,6 +124,7 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
     };
 
     setIsSaving(true);
+
     try {
       if (isEditing && product) {
         await api.admin.updateProduct(product.productId, payload);
@@ -113,9 +133,14 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
         await api.admin.createProduct(payload);
         showToast("Product created.", "success");
       }
+
       onSaved();
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Unable to save product.");
+      setError(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to save product."
+      );
     } finally {
       setIsSaving(false);
     }
@@ -125,30 +150,56 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-8">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">{isEditing ? "Edit product" : "Add product"}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 hover:bg-slate-100">
+          <h2 className="text-lg font-bold text-slate-900">
+            {isEditing ? "Edit product" : "Add product"}
+          </h2>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-lg p-1.5 hover:bg-slate-100"
+          >
             <X size={20} />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="flex items-center gap-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-              <Image src={imageUrl || PLACEHOLDER_IMAGE} alt="Product" fill className="object-contain p-2" unoptimized />
+              <Image
+                src={imageUrl || PLACEHOLDER_IMAGE}
+                alt="Product"
+                fill
+                className="object-contain p-2"
+                unoptimized
+              />
             </div>
+
             <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
               <UploadCloud size={16} />
               {isUploading ? "Uploading..." : "Upload image"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageUpload} disabled={isUploading} />
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={handleImageUpload}
+                disabled={isUploading}
+              />
             </label>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-900">Product name *</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              Product name *
+            </label>
             <input
               required
               value={productName}
@@ -158,7 +209,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-900">Description</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              Description
+            </label>
             <textarea
               rows={2}
               value={description}
@@ -169,7 +222,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-900">Category *</label>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+                Category *
+              </label>
               <select
                 required
                 value={categoryId}
@@ -183,8 +238,11 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
                 ))}
               </select>
             </div>
+
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-900">Brand</label>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+                Brand
+              </label>
               <input
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
@@ -195,7 +253,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-900">Price (₹) *</label>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+                Price (₹) *
+              </label>
               <input
                 required
                 type="number"
@@ -206,8 +266,11 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
                 className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-green-500 focus:ring-4 focus:ring-green-100"
               />
             </div>
+
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-900">MRP (₹) *</label>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+                MRP (₹) *
+              </label>
               <input
                 required
                 type="number"
@@ -218,8 +281,11 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
                 className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-green-500 focus:ring-4 focus:ring-green-100"
               />
             </div>
+
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-900">Unit *</label>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+                Unit *
+              </label>
               <input
                 required
                 value={unit}
@@ -231,7 +297,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-900">Stock quantity *</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-900">
+              Stock quantity *
+            </label>
             <input
               required
               type="number"
@@ -244,11 +312,22 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 
           <div className="flex gap-6">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-              <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="h-4 w-4 rounded" />
+              <input
+                type="checkbox"
+                checked={featured}
+                onChange={(e) => setFeatured(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
               Featured
             </label>
+
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 rounded" />
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
               Active (visible to customers)
             </label>
           </div>
@@ -261,12 +340,17 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
             >
               Cancel
             </button>
+
             <button
               type="submit"
               disabled={isSaving}
               className="h-11 flex-1 rounded-xl bg-green-800 text-sm font-bold text-white transition hover:bg-green-950 disabled:opacity-60"
             >
-              {isSaving ? "Saving..." : isEditing ? "Save changes" : "Add product"}
+              {isSaving
+                ? "Saving..."
+                : isEditing
+                  ? "Save changes"
+                  : "Add product"}
             </button>
           </div>
         </form>

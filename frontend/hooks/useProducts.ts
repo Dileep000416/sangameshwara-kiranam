@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiRequestError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { mockProducts } from "@/data/products";
 import type { PaginatedResponse, Product } from "@/types";
 
 interface UseProductsOptions {
@@ -20,46 +22,100 @@ interface UseProductsResult {
   refetch: () => void;
 }
 
-/**
- * Fetches products from GET /products with optional category/search/featured
- * filters and pagination. Debounces nothing itself — callers (e.g. the
- * search box) are responsible for debouncing user input before changing
- * `search`, to avoid firing an API call on every keystroke.
- */
-export function useProducts(options: UseProductsOptions = {}): UseProductsResult {
-  const { category, search, featured, page, pageSize } = options;
+export function useProducts(
+  options: UseProductsOptions = {}
+): UseProductsResult {
+  const { category, search, featured, page = 1, pageSize = 12 } = options;
+
   const [products, setProducts] = useState<Product[]>([]);
-  const [pagination, setPagination] = useState<PaginatedResponse<Product>["pagination"] | null>(null);
+  const [pagination, setPagination] =
+    useState<PaginatedResponse<Product>["pagination"] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refetchIndex, setRefetchIndex] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setError(null);
 
-    api
-      .listProducts({ category, search, featured, page, pageSize })
-      .then((response) => {
+    async function loadProducts() {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const response = await api.listProducts({
+          category,
+          search,
+          featured,
+          page,
+          pageSize,
+        });
+
         if (cancelled) return;
+
         setProducts(response.items);
         setPagination(response.pagination);
-      })
-      .catch((err) => {
+      } catch {
         if (cancelled) return;
-        setError(err instanceof ApiRequestError ? err.message : "Unable to load products. Please try again.");
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+
+        const query = search?.trim().toLowerCase();
+
+        const filteredProducts = mockProducts
+          .filter((product) => product.active)
+          .filter((product) => !category || product.categoryId === category)
+          .filter(
+            (product) =>
+              featured === undefined || product.featured === featured
+          )
+          .filter((product) => {
+            if (!query) return true;
+
+            return [
+              product.productName,
+              product.categoryName,
+              product.brand ?? "",
+              ...product.searchKeywords,
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(query);
+          });
+
+        const startIndex = (page - 1) * pageSize;
+        const paginatedProducts = filteredProducts.slice(
+          startIndex,
+          startIndex + pageSize
+        );
+
+        setProducts(paginatedProducts);
+        setPagination({
+          page,
+          pageSize,
+          total: filteredProducts.length,
+          totalPages: Math.ceil(filteredProducts.length / pageSize),
+        });
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadProducts();
 
     return () => {
       cancelled = true;
     };
   }, [category, search, featured, page, pageSize, refetchIndex]);
 
-  const refetch = useCallback(() => setRefetchIndex((i) => i + 1), []);
+  const refetch = useCallback(() => {
+    setRefetchIndex((index) => index + 1);
+  }, []);
 
-  return { products, pagination, isLoading, error, refetch };
+  return {
+    products,
+    pagination,
+    isLoading,
+    error,
+    refetch,
+  };
 }

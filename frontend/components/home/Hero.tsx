@@ -1,170 +1,214 @@
+
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
   ShoppingBag,
   Truck,
+  Store,
+  Package,
+  Sparkles,
 } from "lucide-react";
+
+const showcaseCategories = [
+  {
+    name: "Rice & Grains",
+    image: "/images/categories/rice-grains.jpg",
+  },
+  {
+    name: "Dals & Pulses",
+    image: "/images/categories/dals-pulses.jpg",
+  },
+  {
+    name: "Cooking Essentials",
+    image: "/images/categories/cooking-essentials.jpg",
+  },
+  {
+    name: "Snacks",
+    image: "/images/categories/snacks.jpg",
+  },
+  {
+    name: "Beverages",
+    image: "/images/categories/beverages.jpg",
+  },
+  {
+    name: "Household",
+    image: "/images/categories/household.jpg",
+  },
+];
+
+const shoppingBenefits = [
+  {
+    title: "Daily essentials",
+    description: "For every home",
+    icon: Package,
+  },
+  {
+    title: "Store pickup",
+    description: "Order & collect",
+    icon: Store,
+  },
+  {
+    title: "Home delivery",
+    description: "Convenient ordering",
+    icon: Truck,
+  },
+];
 
 export default function Hero() {
   return (
-    <section className="overflow-hidden bg-green-950 text-white">
-      <div className="relative">
-        {/* Decorative background elements */}
-        <div
-          className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-green-700/30 blur-3xl"
-          aria-hidden="true"
-        />
+    <section className="relative isolate overflow-hidden bg-gradient-to-br from-white via-green-50 to-emerald-100">
+      {/* Background decoration */}
+      <div className="pointer-events-none absolute -left-32 top-20 h-80 w-80 rounded-full bg-green-200/30 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-emerald-300/20 blur-3xl" />
 
-        <div
-          className="pointer-events-none absolute -bottom-40 left-1/3 h-96 w-96 rounded-full bg-green-800/40 blur-3xl"
-          aria-hidden="true"
-        />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:px-8 lg:py-20">
+        {/* Hero content */}
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white/90 px-4 py-2 text-xs font-bold text-green-800 shadow-sm">
+            <CheckCircle2 size={16} className="text-green-700" />
+            Your trusted local Kiranam store
+          </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-            {/* Content */}
-            <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-green-700 bg-green-900/70 px-3 py-1.5 text-xs font-semibold text-green-100">
-                <span
-                  className="h-2 w-2 rounded-full bg-green-300"
-                  aria-hidden="true"
-                />
+          <h1 className="mt-6 max-w-2xl text-[2.5rem] font-extrabold leading-[1.12] tracking-tight text-green-950 sm:mt-7 sm:text-5xl lg:text-[4.1rem]">
+            Everyday essentials,
+            <span className="mt-2 block text-green-700">
+              all in one place.
+            </span>
+          </h1>
 
-                Your local everyday store
-              </div>
+          <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:mt-6 sm:text-lg">
+            From groceries and packaged foods to household and personal care
+            essentials, find what your home needs at Sangameshwara Kiranam
+            &amp; General Store.
+          </p>
 
-              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                Everything you need,
-                <span className="mt-1 block text-green-300">
-                  all in one place.
-                </span>
-              </h1>
+          {/* CTA buttons */}
+          <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+            <Link
+              href="/products"
+              className="inline-flex min-h-14 items-center justify-center gap-3 rounded-xl bg-green-800 px-7 text-sm font-bold text-white shadow-lg shadow-green-900/20 transition duration-300 hover:-translate-y-1 hover:bg-green-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-300"
+            >
+              <ShoppingBag size={19} />
+              Shop Products
+              <ArrowRight size={17} />
+            </Link>
 
-              <p className="mt-5 max-w-xl text-sm leading-7 text-green-100 sm:text-base sm:leading-8 lg:text-lg">
-                Shop groceries, household essentials, personal care products
-                and everyday needs from Sangameshwara Kiranam & General Store.
-              </p>
+            <Link
+              href="/categories"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-green-800 bg-white px-7 text-sm font-bold text-green-900 transition duration-300 hover:-translate-y-1 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-300"
+            >
+              Browse Categories
+              <ArrowRight size={16} />
+            </Link>
+          </div>
 
-              {/* Actions */}
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/products"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-green-950 shadow-lg transition hover:bg-green-50"
+          {/* Shopping benefits */}
+          <div className="mt-9 grid grid-cols-1 gap-3 sm:mt-10 sm:grid-cols-3">
+            {shoppingBenefits.map((benefit) => {
+              const Icon = benefit.icon;
+
+              return (
+                <div
+                  key={benefit.title}
+                  className="flex items-center gap-3 rounded-xl border border-green-100 bg-white/90 p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
                 >
-                  <ShoppingBag size={18} aria-hidden="true" />
-                  Shop Products
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-800">
+                    <Icon size={21} />
+                  </div>
 
-                <Link
-                  href="/categories"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-600 bg-green-900/60 px-5 text-sm font-bold text-white transition hover:bg-green-800"
-                >
-                  Explore Categories
-                </Link>
-              </div>
-
-              {/* Trust points */}
-              <div className="mt-8 grid gap-3 sm:grid-cols-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-green-100">
-                  <CheckCircle2
-                    size={17}
-                    className="shrink-0 text-green-300"
-                    aria-hidden="true"
-                  />
-                  Everyday essentials
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      {benefit.title}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {benefit.description}
+                    </p>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="flex items-center gap-2 text-xs font-medium text-green-100">
-                  <CheckCircle2
-                    size={17}
-                    className="shrink-0 text-green-300"
-                    aria-hidden="true"
-                  />
-                  Store pickup
-                </div>
+        {/* Category showcase */}
+        <div className="relative mx-auto w-full max-w-xl">
+          <div className="absolute -inset-3 rounded-[2.5rem] bg-green-300/20 blur-2xl sm:-inset-4" />
 
-                <div className="flex items-center gap-2 text-xs font-medium text-green-100">
-                  <Truck
-                    size={17}
-                    className="shrink-0 text-green-300"
-                    aria-hidden="true"
-                  />
-                  Home delivery
-                </div>
-              </div>
-            </div>
+          <div className="relative overflow-hidden rounded-[1.75rem] border border-green-700/30 bg-gradient-to-br from-green-800 via-green-900 to-green-950 p-4 shadow-2xl shadow-green-950/20 sm:rounded-[2rem] sm:p-7">
+            {/* Decorative circles */}
+            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full border border-white/10" />
 
-            {/* Visual panel */}
             <div className="relative">
-              <div className="relative overflow-hidden rounded-3xl border border-green-700 bg-gradient-to-br from-green-800 via-green-900 to-green-950 p-5 shadow-2xl sm:p-7">
-                {/* Decorative circles */}
-                <div
-                  className="absolute -right-16 -top-16 h-48 w-48 rounded-full border border-green-600/40"
-                  aria-hidden="true"
-                />
-
-                <div
-                  className="absolute -bottom-20 -left-16 h-56 w-56 rounded-full border border-green-600/30"
-                  aria-hidden="true"
-                />
-
-                <div className="relative">
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-green-300">
+              {/* Showcase heading */}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-green-200">
                     Sangameshwara
                   </p>
+                  <p className="mt-1 text-xs text-green-100/70">
+                    Kiranam &amp; General Store
+                  </p>
+                </div>
 
-                  <h2 className="mt-3 max-w-sm text-2xl font-bold leading-tight sm:text-3xl">
-                    Your everyday shopping,
-                    <span className="block text-green-300">
-                      made simple.
-                    </span>
-                  </h2>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-yellow-300 px-3 py-2 text-[10px] font-extrabold text-green-950 sm:px-4 sm:text-xs">
+                  <Sparkles size={14} />
+                  Daily essentials
+                </span>
+              </div>
 
-                  {/* Product visual placeholder */}
-                  <div className="mt-8 flex min-h-[230px] items-center justify-center rounded-2xl border border-green-700/70 bg-green-950/50">
-                    <div className="text-center">
-                      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-green-700 shadow-lg">
-                        <ShoppingBag
-                          size={38}
-                          strokeWidth={1.7}
-                          aria-hidden="true"
-                        />
-                      </div>
+              <h2 className="mt-6 max-w-sm text-2xl font-extrabold leading-tight text-white sm:mt-7 sm:text-3xl">
+                Everything your home needs,
+                <span className="block text-green-300">
+                  conveniently together.
+                </span>
+              </h2>
 
-                      <p className="mt-4 text-sm font-semibold text-white">
-                        Groceries & General Store Essentials
-                      </p>
+              <p className="mt-2 text-sm text-green-100/80">
+                Explore our everyday shopping categories
+              </p>
 
-                      <p className="mt-1 text-xs text-green-300">
-                        Freshly stocked everyday products
-                      </p>
+              {/* Category image grid */}
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-3">
+                {showcaseCategories.map((category) => (
+                  <Link
+                    key={category.name}
+                    href="/categories"
+                    aria-label={`Explore ${category.name} category`}
+                    className="group overflow-hidden rounded-xl border border-white/15 bg-white p-2 text-center shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300 sm:rounded-2xl sm:p-2.5"
+                  >
+                    <div className="relative aspect-[1.15/1] overflow-hidden rounded-lg bg-green-50 sm:aspect-square sm:rounded-xl">
+                      <Image
+                        src={category.image}
+                        alt={`${category.name} products`}
+                        fill
+                        sizes="(max-width: 640px) 42vw, 150px"
+                        className="object-cover transition duration-500 group-hover:scale-110"
+                      />
                     </div>
-                  </div>
 
-                  {/* Mini information cards */}
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
-                      <p className="text-xs text-green-300">
-                        Shopping
-                      </p>
+                    <p className="mt-2 truncate text-[11px] font-bold text-green-950 sm:text-xs">
+                      {category.name}
+                    </p>
+                  </Link>
+                ))}
+              </div>
 
-                      <p className="mt-1 text-sm font-bold text-white">
-                        Easy & convenient
-                      </p>
-                    </div>
+              {/* Bottom information */}
+              <div className="mt-5 flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3.5 sm:p-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white">
+                  <ShoppingBag size={22} />
+                </div>
 
-                    <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
-                      <p className="text-xs text-green-300">
-                        Delivery
-                      </p>
-
-                      <p className="mt-1 text-sm font-bold text-white">
-                        Pickup or home
-                      </p>
-                    </div>
-                  </div>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    Your everyday shopping destination
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-green-200">
+                    Groceries, packaged foods and household essentials.
+                  </p>
                 </div>
               </div>
             </div>

@@ -1,10 +1,20 @@
+
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Minus, Phone, Plus, ShoppingCart } from "lucide-react";
+import {
+  ArrowLeft,
+  Minus,
+  Phone,
+  Plus,
+  ShoppingCart,
+  Truck,
+  Store,
+  ShieldCheck,
+} from "lucide-react";
 import Navbar from "@/components/home/Navbar";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { api, ApiRequestError } from "@/lib/api";
@@ -12,17 +22,10 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/context/ToastContext";
 import { storeInfo } from "@/data/store";
 import type { Product } from "@/types";
+import { mockProducts } from "@/data/products";
 
 const PLACEHOLDER_IMAGE = "/products/placeholder.svg";
 
-/**
- * Product detail route uses a query string (?id=...) rather than a dynamic
- * path segment (/products/[id]). Static export requires every dynamic-segment
- * page's params to be enumerable at build time via generateStaticParams,
- * which is incompatible with a product catalog that the admin manages live
- * in DynamoDB after deployment. A query-string route works identically on
- * a static host with no server and needs no rebuild when products change.
- */
 function ProductDetailContent() {
   const searchParams = useSearchParams();
   const productId = searchParams.get("id");
@@ -31,55 +34,80 @@ function ProductDetailContent() {
   const { showToast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(productId));
+  const [error, setError] = useState<string | null>(
+    productId ? null : "No product was specified."
+  );
   const [isBusy, setIsBusy] = useState(false);
 
   useEffect(() => {
     if (!productId) {
-      setError("No product was specified.");
-      setIsLoading(false);
       return;
     }
 
+    const id = productId;
     let cancelled = false;
-    setIsLoading(true);
-    setError(null);
 
-    api
-      .getProduct(productId)
-      .then((data) => {
-        if (!cancelled) setProduct(data);
-      })
-      .catch((err) => {
+    async function loadProduct() {
+      setIsLoading(true);
+      setError(null);
+      setProduct(null);
+
+      try {
+        const data = await api.getProduct(id);
+
         if (!cancelled) {
-          setError(
-            err instanceof ApiRequestError && err.status === 404
-              ? "This product could not be found."
-              : "Unable to load this product. Please try again."
-          );
+          setProduct(data);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+      } catch {
+        const mockProduct = mockProducts.find(
+          (item) => item.productId === id
+        );
+
+        if (!cancelled) {
+          if (mockProduct) {
+            setProduct(mockProduct);
+          } else {
+            setError("This product could not be found.");
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadProduct();
 
     return () => {
       cancelled = true;
     };
   }, [productId]);
 
-  const cartItem = product ? cartItems.find((item) => item.productId === product.productId) : undefined;
-  const outOfStock = product ? !product.inStock || product.stockQuantity <= 0 : false;
+  const cartItem = product
+    ? cartItems.find((item) => item.productId === product.productId)
+    : undefined;
+
+  const outOfStock = product
+    ? !product.inStock || product.stockQuantity <= 0
+    : false;
 
   async function handleAdd() {
     if (!product) return;
+
     setIsBusy(true);
+
     try {
       await addToCart(product);
       showToast(`${product.productName} added to cart`, "success");
     } catch (err) {
-      showToast(err instanceof ApiRequestError ? err.message : "Unable to update cart.", "error");
+      showToast(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to update cart.",
+        "error"
+      );
     } finally {
       setIsBusy(false);
     }
@@ -87,12 +115,22 @@ function ProductDetailContent() {
 
   async function handleQuantityChange(delta: 1 | -1) {
     if (!product) return;
+
     setIsBusy(true);
+
     try {
-      if (delta === 1) await increaseQuantity(product.productId);
-      else await decreaseQuantity(product.productId);
+      if (delta === 1) {
+        await increaseQuantity(product.productId);
+      } else {
+        await decreaseQuantity(product.productId);
+      }
     } catch (err) {
-      showToast(err instanceof ApiRequestError ? err.message : "Unable to update cart.", "error");
+      showToast(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to update cart.",
+        "error"
+      );
     } finally {
       setIsBusy(false);
     }
@@ -129,7 +167,6 @@ function ProductDetailContent() {
             <ErrorState message={error ?? "Product not found."} />
           ) : (
             <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
-              {/* Product Image */}
               <div className="flex min-h-[360px] items-center justify-center rounded-3xl border border-green-100 bg-white p-8 shadow-sm sm:min-h-[500px]">
                 <div className="relative aspect-square w-full max-w-md">
                   <Image
@@ -144,15 +181,20 @@ function ProductDetailContent() {
                 </div>
               </div>
 
-              {/* Product Information */}
               <div className="flex flex-col justify-center">
-                <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">{product.categoryName}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">
+                  {product.categoryName}
+                </p>
 
                 <h1 className="mt-3 text-3xl font-bold tracking-tight text-green-950 sm:text-4xl lg:text-5xl">
                   {product.productName}
                 </h1>
 
-                {product.brand && <p className="mt-2 text-base text-slate-500">{product.brand}</p>}
+                {product.brand && (
+                  <p className="mt-2 text-base text-slate-500">
+                    {product.brand}
+                  </p>
+                )}
 
                 {product.discount > 0 && (
                   <div className="mt-5">
@@ -163,41 +205,60 @@ function ProductDetailContent() {
                 )}
 
                 <div className="mt-7 flex items-baseline gap-3">
-                  <span className="text-3xl font-bold text-green-800">₹{product.price}</span>
+                  <span className="text-3xl font-bold text-green-800">
+                    ₹{product.price}
+                  </span>
+
                   {product.originalPrice > product.price && (
-                    <span className="text-lg text-slate-400 line-through">₹{product.originalPrice}</span>
+                    <span className="text-lg text-slate-400 line-through">
+                      ₹{product.originalPrice}
+                    </span>
                   )}
-                  <span className="text-base text-slate-500">/ {product.unit}</span>
+
+                  <span className="text-base text-slate-500">
+                    / {product.unit}
+                  </span>
                 </div>
 
                 {product.description && (
-                  <p className="mt-5 max-w-xl text-sm leading-6 text-slate-600">{product.description}</p>
+                  <p className="mt-5 max-w-xl text-sm leading-6 text-slate-600">
+                    {product.description}
+                  </p>
                 )}
 
                 <div className="mt-8 border-t border-slate-200 pt-7">
-                  <h2 className="text-lg font-bold text-slate-900">Product information</h2>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Product information
+                  </h2>
 
                   <dl className="mt-4 space-y-3">
                     <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3">
                       <dt className="text-sm text-slate-500">Category</dt>
-                      <dd className="text-sm font-semibold text-slate-900">{product.categoryName}</dd>
+                      <dd className="text-sm font-semibold text-slate-900">
+                        {product.categoryName}
+                      </dd>
                     </div>
 
                     <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3">
                       <dt className="text-sm text-slate-500">Pack size</dt>
-                      <dd className="text-sm font-semibold text-slate-900">{product.unit}</dd>
+                      <dd className="text-sm font-semibold text-slate-900">
+                        {product.unit}
+                      </dd>
                     </div>
 
                     <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3">
                       <dt className="text-sm text-slate-500">Availability</dt>
-                      <dd className={`text-sm font-semibold ${outOfStock ? "text-red-600" : "text-green-700"}`}>
+                      <dd
+                        className={`text-sm font-semibold ${
+                          outOfStock ? "text-red-600" : "text-green-700"
+                        }`}
+                      >
                         {outOfStock ? "Out of stock" : "In stock"}
                       </dd>
                     </div>
                   </dl>
                 </div>
 
-                {/* Actions */}
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   {cartItem ? (
                     <div className="flex flex-1 items-center justify-center rounded-xl border border-green-200 bg-green-50">
@@ -210,7 +271,11 @@ function ProductDetailContent() {
                       >
                         <Minus size={18} aria-hidden="true" />
                       </button>
-                      <span className="w-10 text-center text-base font-bold text-green-900">{cartItem.quantity}</span>
+
+                      <span className="w-10 text-center text-base font-bold text-green-900">
+                        {cartItem.quantity}
+                      </span>
+
                       <button
                         type="button"
                         onClick={() => handleQuantityChange(1)}
@@ -240,6 +305,29 @@ function ProductDetailContent() {
                     <Phone size={18} />
                     Contact Store
                   </a>
+                </div>
+
+                <div className="mt-7 grid grid-cols-1 gap-3 border-t border-green-100 pt-6 sm:grid-cols-3">
+                  <div className="flex items-center gap-3 rounded-xl bg-green-50 p-3">
+                    <Truck size={21} className="shrink-0 text-green-700" />
+                    <span className="text-xs font-semibold text-green-900">
+                      Home delivery available
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-xl bg-green-50 p-3">
+                    <Store size={21} className="shrink-0 text-green-700" />
+                    <span className="text-xs font-semibold text-green-900">
+                      Store pickup available
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-xl bg-green-50 p-3">
+                    <ShieldCheck size={21} className="shrink-0 text-green-700" />
+                    <span className="text-xs font-semibold text-green-900">
+                      Trusted local store
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

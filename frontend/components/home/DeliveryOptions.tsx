@@ -1,8 +1,12 @@
+
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Check,
   Clock3,
   House,
   MapPin,
@@ -14,90 +18,156 @@ const deliveryOptions = [
   {
     icon: Store,
     title: "Store Pickup",
+    eyebrow: "COLLECT AT YOUR CONVENIENCE",
     description:
-      "Place your order online and collect it from Sangameshwara Kiranam & General Store.",
+      "Shop online and collect your order directly from Sangameshwara Kiranam & General Store.",
+    image: "/images/delivery/store-pickup.png",
+    imageAlt: "Grocery shopping bags ready for collection at a store counter",
     points: [
-      "Convenient pickup from the store",
-      "Choose your preferred pickup time",
+      "Convenient collection from the store",
+      "Order your essentials online",
       "No home delivery required",
     ],
+    info: "Store collection",
+    infoIcon: MapPin,
+    theme: "light",
   },
   {
     icon: House,
     title: "Home Delivery",
+    eyebrow: "EVERYDAY ESSENTIALS AT YOUR DOOR",
     description:
-      "Order your everyday essentials online and get them delivered to your home.",
+      "Get your everyday groceries and household essentials delivered conveniently to your doorstep.",
+    image: "/images/delivery/home-delivery.png",
+    imageAlt: "Grocery delivery person bringing shopping bags to a customer's home",
     points: [
       "Convenient doorstep delivery",
-      "Suitable for everyday shopping",
-      "Delivery availability based on location",
+      "Shop from the comfort of your home",
+      "Availability based on your location",
     ],
+    info: "Doorstep convenience",
+    infoIcon: Clock3,
+    theme: "dark",
   },
 ];
 
 export default function DeliveryOptions() {
   return (
-    <section className="bg-[#f8fbf8] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section className="bg-white px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
-        {/* Heading */}
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-green-700">
-            Shop your way
-          </p>
 
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-green-950 sm:text-4xl">
-            Pick up from the store or get it delivered.
+        {/* Section heading */}
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-4 py-2 text-[11px] font-extrabold tracking-[0.18em] text-green-800">
+            SHOP YOUR WAY
+          </span>
+
+          <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-green-950 sm:text-4xl lg:text-[42px]">
+            Shopping made convenient,
+            <span className="block text-green-700">
+              delivered your way.
+            </span>
           </h2>
 
-          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-            Choose the option that works best for you when placing your order.
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+            Choose how you would like to receive your everyday
+            essentials. Shop online and select the option that
+            works best for you.
           </p>
         </div>
 
-        {/* Options */}
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        {/* Delivery cards */}
+        <div className="mt-12 grid gap-6 lg:grid-cols-2 lg:gap-7">
           {deliveryOptions.map((option, index) => {
             const Icon = option.icon;
+            const InfoIcon = option.infoIcon;
+            const dark = option.theme === "dark";
 
             return (
               <motion.article
                 key={option.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{
                   duration: 0.5,
-                  delay: index * 0.1,
+                  delay: index * 0.12,
                 }}
-                className="relative overflow-hidden rounded-3xl border border-green-100 bg-white p-7 shadow-sm sm:p-9"
+                whileHover={{ y: -5 }}
+                className={`group overflow-hidden rounded-[28px] border shadow-sm transition-shadow duration-300 hover:shadow-xl ${
+                  dark
+                    ? "border-green-900 bg-gradient-to-br from-green-950 to-green-800"
+                    : "border-green-100 bg-gradient-to-br from-white to-green-50"
+                }`}
               >
-                {/* Decorative circle */}
-                <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-green-50" />
+                {/* Actual photograph */}
+                <div className="relative h-56 overflow-hidden sm:h-72">
+                  <Image
+                    src={option.image}
+                    alt={option.imageAlt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className={`object-cover transition-transform duration-700 group-hover:scale-105 ${
+                    index === 1 ? "object-top" : "object-center"
+                  }`}
+                    priority={index === 0}
+                  />
 
-                <div className="relative">
-                  {/* Icon */}
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-700">
-                    <Icon size={27} strokeWidth={2} />
+                  {/* Image overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/5" />
+
+                  {/* Image label */}
+                  <div className="absolute bottom-5 left-5">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-green-950 shadow-lg backdrop-blur-sm">
+                      <Icon size={15} />
+                      {option.title}
+                    </span>
                   </div>
+                </div>
 
-                  {/* Content */}
-                  <h3 className="mt-6 text-2xl font-bold text-green-950">
+                {/* Card content */}
+                <div className="p-7 sm:p-9">
+                  <p
+                    className={`text-[10px] font-extrabold tracking-[0.18em] sm:text-xs ${
+                      dark ? "text-green-300" : "text-green-700"
+                    }`}
+                  >
+                    {option.eyebrow}
+                  </p>
+
+                  <h3
+                    className={`mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl ${
+                      dark ? "text-white" : "text-green-950"
+                    }`}
+                  >
                     {option.title}
                   </h3>
 
-                  <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                  <p
+                    className={`mt-3 max-w-lg text-sm leading-7 sm:text-base ${
+                      dark ? "text-green-100/80" : "text-slate-600"
+                    }`}
+                  >
                     {option.description}
                   </p>
 
-                  {/* Points */}
-                  <ul className="mt-6 space-y-3">
+                  {/* Features */}
+                  <ul className="mt-7 space-y-4">
                     {option.points.map((point) => (
                       <li
                         key={point}
-                        className="flex items-start gap-3 text-sm text-slate-700"
+                        className={`flex items-start gap-3 text-sm ${
+                          dark ? "text-green-50" : "text-slate-700"
+                        }`}
                       >
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
-                          ✓
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                            dark
+                              ? "bg-green-400/20 text-green-200"
+                              : "bg-green-100 text-green-800"
+                          }`}
+                        >
+                          <Check size={13} strokeWidth={3} />
                         </span>
 
                         <span>{point}</span>
@@ -105,48 +175,48 @@ export default function DeliveryOptions() {
                     ))}
                   </ul>
 
-                  {/* Small info row */}
-                  <div className="mt-7 flex flex-wrap gap-3">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">
-                      <ShoppingBag size={14} />
-                      Easy ordering
-                    </span>
-
-                    <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">
-                      {index === 0 ? (
-                        <>
-                          <MapPin size={14} />
-                          Store collection
-                        </>
-                      ) : (
-                        <>
-                          <Clock3 size={14} />
-                          Convenient delivery
-                        </>
-                      )}
+                  {/* Information badge */}
+                  <div className="mt-8">
+                    <span
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold ${
+                        dark
+                          ? "bg-white/10 text-green-100"
+                          : "bg-green-100 text-green-800"
+                      }`}
+                    >
+                      <InfoIcon size={15} />
+                      {option.info}
                     </span>
                   </div>
 
-                  {/* Future action */}
-                  <button
-                    type="button"
-                    className="mt-8 inline-flex items-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800"
+                  {/* Shopping CTA */}
+                  <Link
+                    href="/products"
+                    className={`mt-8 inline-flex items-center gap-3 rounded-xl px-6 py-3.5 text-sm font-bold transition ${
+                      dark
+                        ? "bg-white text-green-950 hover:bg-green-50"
+                        : "bg-green-800 text-white hover:bg-green-950"
+                    }`}
                   >
                     Start shopping
                     <ArrowRight size={17} />
-                  </button>
+                  </Link>
                 </div>
               </motion.article>
             );
           })}
         </div>
 
-        {/* Bottom note */}
-        <div className="mt-8 rounded-2xl border border-green-100 bg-green-50 px-5 py-4 text-center">
-          <p className="text-sm font-medium text-green-900">
-            Delivery availability and service areas will be confirmed during
-            checkout.
-          </p>
+        {/* Availability note */}
+        <div className="mt-8 rounded-2xl border border-green-100 bg-green-50 px-5 py-5 text-center sm:px-8">
+          <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
+            <ShoppingBag size={19} className="text-green-800" />
+
+            <p className="text-sm font-semibold leading-6 text-green-950">
+              Delivery availability and service areas will be
+              confirmed during checkout.
+            </p>
+          </div>
         </div>
       </div>
     </section>

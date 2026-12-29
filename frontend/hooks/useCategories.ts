@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiRequestError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { mockCategories } from "@/data/categories";
 import type { Category } from "@/types";
 
 interface UseCategoriesResult {
@@ -18,19 +20,35 @@ export function useCategories(): UseCategoriesResult {
   useEffect(() => {
     let cancelled = false;
 
-    api
-      .listCategories()
-      .then((response) => {
-        if (!cancelled) setCategories(response.items);
-      })
-      .catch((err) => {
+    async function loadCategories() {
+      try {
+        const response = await api.listCategories();
+
         if (!cancelled) {
-          setError(err instanceof ApiRequestError ? err.message : "Unable to load categories.");
+          const activeCategories = response.items
+            .filter((category) => category.active)
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+
+          setCategories(
+            activeCategories.length > 0
+              ? activeCategories
+              : mockCategories
+          );
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+      } catch {
+        if (!cancelled) {
+          console.info("Using local mock categories.");
+          setCategories(mockCategories);
+          setError(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadCategories();
 
     return () => {
       cancelled = true;

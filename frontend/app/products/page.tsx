@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/home/Navbar";
 import ProductSearch from "@/components/products/ProductSearch";
 
+
 function ProductsPageContent() {
   const searchParams = useSearchParams();
   const categoryId = searchParams.get("category") ?? undefined;

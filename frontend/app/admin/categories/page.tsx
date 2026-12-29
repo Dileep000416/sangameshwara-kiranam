@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import type { Category } from "@/types";
 
 function CategoriesContent() {
   const { showToast } = useToast();
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -20,38 +22,103 @@ function CategoriesContent() {
 
   async function load() {
     setIsLoading(true);
+
     try {
       const res = await api.admin.listCategories();
       setCategories(res.items);
     } catch (err) {
-      showToast(err instanceof ApiRequestError ? err.message : "Unable to load categories.", "error");
+      showToast(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to load categories.",
+        "error"
+      );
     } finally {
       setIsLoading(false);
     }
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    let isMounted = true;
+
+    api.admin
+      .listCategories()
+      .then((res) => {
+        if (isMounted) {
+          setCategories(res.items);
+        }
+      })
+      .catch((err: unknown) => {
+        if (isMounted) {
+          showToast(
+            err instanceof ApiRequestError
+              ? err.message
+              : "Unable to load categories.",
+            "error"
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [showToast]);
 
   async function handleToggleActive(category: Category) {
     try {
-      const updated = await api.admin.updateCategory(category.categoryId, { active: !category.active });
-      setCategories((current) => current.map((c) => (c.categoryId === category.categoryId ? updated : c)));
+      const updated = await api.admin.updateCategory(
+        category.categoryId,
+        { active: !category.active }
+      );
+
+      setCategories((current) =>
+        current.map((item) =>
+          item.categoryId === category.categoryId ? updated : item
+        )
+      );
     } catch (err) {
-      showToast(err instanceof ApiRequestError ? err.message : "Unable to update category.", "error");
+      showToast(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to update category.",
+        "error"
+      );
     }
   }
 
   async function handleDelete(category: Category) {
-    if (!confirm(`Delete "${category.name}"? Products in this category will remain but lose their category link.`)) return;
+    if (
+      !confirm(
+        `Delete "${category.name}"? Products in this category will remain but lose their category link.`
+      )
+    ) {
+      return;
+    }
+
     setDeletingId(category.categoryId);
+
     try {
       await api.admin.deleteCategory(category.categoryId);
+
       showToast("Category deleted.", "success");
-      setCategories((current) => current.filter((c) => c.categoryId !== category.categoryId));
+
+      setCategories((current) =>
+        current.filter(
+          (item) => item.categoryId !== category.categoryId
+        )
+      );
     } catch (err) {
-      showToast(err instanceof ApiRequestError ? err.message : "Unable to delete category.", "error");
+      showToast(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Unable to delete category.",
+        "error"
+      );
     } finally {
       setDeletingId(null);
     }
@@ -61,9 +128,14 @@ function CategoriesContent() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-green-950">Categories</h1>
-          <p className="mt-1 text-sm text-slate-500">Organize your catalog into categories customers can browse.</p>
+          <h1 className="text-2xl font-bold text-green-950">
+            Categories
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Organize your catalog into categories customers can browse.
+          </p>
         </div>
+
         <button
           type="button"
           onClick={() => {
@@ -88,27 +160,41 @@ function CategoriesContent() {
               <th className="px-4 py-3">Actions</th>
             </tr>
           </thead>
+
           <tbody className="divide-y divide-slate-100">
             {isLoading ? (
-              Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} columns={5} />)
+              Array.from({ length: 5 }).map((_, index) => (
+                <TableRowSkeleton key={index} columns={5} />
+              ))
             ) : categories.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-4 py-10 text-center text-slate-500"
+                >
                   No categories yet.
                 </td>
               </tr>
             ) : (
               categories.map((category) => (
                 <tr key={category.categoryId}>
-                  <td className="px-4 py-3 font-medium text-slate-900">{category.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{category.parentGroup}</td>
-                  <td className="px-4 py-3 text-slate-600">{category.sortOrder}</td>
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    {category.name}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {category.parentGroup}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {category.sortOrder}
+                  </td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
                       onClick={() => handleToggleActive(category)}
                       className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                        category.active ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-500"
+                        category.active
+                          ? "bg-green-100 text-green-800"
+                          : "bg-slate-100 text-slate-500"
                       }`}
                     >
                       {category.active ? "Active" : "Disabled"}
@@ -127,6 +213,7 @@ function CategoriesContent() {
                       >
                         <Pencil size={15} />
                       </button>
+
                       <button
                         type="button"
                         onClick={() => handleDelete(category)}
@@ -151,7 +238,7 @@ function CategoriesContent() {
           onClose={() => setIsModalOpen(false)}
           onSaved={() => {
             setIsModalOpen(false);
-            load();
+            void load();
           }}
         />
       )}
