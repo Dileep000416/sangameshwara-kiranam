@@ -1,8 +1,9 @@
+
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "Node16",
+    "moduleResolution": "Node16",
     "lib": ["ES2022"],
     "declaration": false,
     "strict": true,
@@ -13,9 +14,8 @@
     "resolveJsonModule": true,
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": ".",
     "paths": {
-      "@common/*": ["src/common/*"]
+      "@common/*": ["./src/common/*"]
     }
   },
   "include": ["src/**/*.ts"],
