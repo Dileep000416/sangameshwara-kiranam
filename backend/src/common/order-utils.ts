@@ -1,6 +1,6 @@
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TableNames } from "./dynamo";
-import type { OrderItemRecord, OrderRecord } from "./types";
+import type { FulfillmentType, OrderItemRecord, OrderRecord } from "./types";
 
 const DELIVERY_FEE = Number(process.env.DELIVERY_FEE ?? 30);
 const FREE_DELIVERY_THRESHOLD = Number(process.env.FREE_DELIVERY_THRESHOLD ?? 500);
@@ -50,8 +50,14 @@ export function buildWhatsAppMessage(order: OrderRecord): string {
   lines.push("Mobile:");
   lines.push(order.mobileNumber);
   lines.push("");
-  lines.push("Delivery Address:");
-  lines.push(order.address + (order.landmark ? ` (Landmark: ${order.landmark})` : ""));
+  const isPickup = order.fulfillmentType === "pickup";
+  if (isPickup) {
+    lines.push("Order Type:");
+    lines.push("STORE PICKUP (customer will collect)");
+  } else {
+    lines.push("Delivery Address:");
+    lines.push(order.address + (order.landmark ? ` (Landmark: ${order.landmark})` : ""));
+  }
   lines.push("");
   lines.push("-----------------------------");
   lines.push("ITEMS");
@@ -69,7 +75,9 @@ export function buildWhatsAppMessage(order: OrderRecord): string {
   if (order.discount > 0) {
     lines.push(`Discount: -₹${order.discount}`);
   }
-  lines.push(`Delivery: ${order.deliveryFee === 0 ? "FREE" : `₹${order.deliveryFee}`}`);
+  if (!isPickup) {
+    lines.push(`Delivery: ${order.deliveryFee === 0 ? "FREE" : `₹${order.deliveryFee}`}`);
+  }
   lines.push(`TOTAL: ₹${order.total}`);
   lines.push("");
   lines.push("Please confirm this order.");
@@ -86,9 +94,13 @@ export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${adminNumber}?text=${encodeURIComponent(message)}`;
 }
 
-export function computeOrderTotals(items: OrderItemRecord[]) {
+export function computeOrderTotals(
+  items: OrderItemRecord[],
+  fulfillmentType: FulfillmentType = "delivery"
+) {
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-  const deliveryFee = calculateDeliveryFee(subtotal);
+  // Nothing is delivered for a pickup order, so no delivery fee applies.
+  const deliveryFee = fulfillmentType === "pickup" ? 0 : calculateDeliveryFee(subtotal);
   const discount = 0; // Reserved for future coupon/discount support.
   const total = subtotal + deliveryFee - discount;
   return { subtotal, deliveryFee, discount, total };

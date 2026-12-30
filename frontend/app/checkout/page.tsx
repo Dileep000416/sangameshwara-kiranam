@@ -33,6 +33,10 @@ type OrderResult = {
 const FREE_DELIVERY_THRESHOLD = 500;
 const DELIVERY_FEE = 30;
 
+// Stored as the order's address for pickup orders so the admin order list
+// and the WhatsApp message both read sensibly.
+const PICKUP_ADDRESS = "Store pickup - customer will collect from the store";
+
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
 
@@ -72,13 +76,6 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (fulfillmentType === "pickup") {
-      setError(
-        "Store pickup ordering is not connected yet. Please select Home Delivery for now."
-      );
-      return;
-    }
-
     if (!name.trim()) {
       setError("Please enter your name.");
       return;
@@ -89,19 +86,28 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!address.trim()) {
+    const isPickup = fulfillmentType === "pickup";
+
+    if (!isPickup && !address.trim()) {
       setError("Please enter your delivery address.");
       return;
     }
 
     setIsSubmitting(true);
 
+    // Open the WhatsApp tab now, while we are still inside the click that
+    // submitted the form. Browsers (mobile Safari especially) block a tab
+    // opened after an awaited network call, so the tab is opened blank first
+    // and pointed at WhatsApp once the order has been saved.
+    const whatsappWindow = window.open("", "_blank");
+
     try {
       const response = await api.createGuestOrder({
         name: name.trim(),
         mobileNumber: `+91${phone}`,
-        address: address.trim(),
-        ...(landmark.trim() ? { landmark: landmark.trim() } : {}),
+        fulfillmentType,
+        address: isPickup ? PICKUP_ADDRESS : address.trim(),
+        ...(!isPickup && landmark.trim() ? { landmark: landmark.trim() } : {}),
         items: cartItems.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -114,7 +120,21 @@ export default function CheckoutPage() {
       });
 
       clearCart();
+
+      if (response.whatsappUrl) {
+        if (whatsappWindow) {
+          whatsappWindow.opener = null;
+          whatsappWindow.location.href = response.whatsappUrl;
+        } else {
+          // Pop-up blocked outright: send this tab to WhatsApp instead.
+          window.location.href = response.whatsappUrl;
+        }
+      } else {
+        whatsappWindow?.close();
+      }
     } catch (err) {
+      whatsappWindow?.close();
+
       if (err instanceof ApiRequestError) {
         setError(err.message);
       } else {
@@ -145,8 +165,9 @@ export default function CheckoutPage() {
             </h1>
 
             <p className="mt-3 text-gray-600">
-              Your order request has been received. Please use WhatsApp to
-              continue the order confirmation process.
+              Your order is saved and WhatsApp is opening with your order
+              details. Press send there to confirm it with the store. If
+              WhatsApp did not open, use the button below.
             </p>
 
             <div className="mt-7 rounded-2xl bg-green-50 p-5">
@@ -479,9 +500,9 @@ export default function CheckoutPage() {
                   </p>
 
                   <p className="mt-4 rounded-lg bg-white p-3 text-sm text-gray-600">
-                    Pickup order placement is not available yet. This option
-                    will be activated after the store pickup order service is
-                    connected.
+                    No delivery charge. We will confirm on WhatsApp when your
+                    order is packed and ready to collect. Store hours:{" "}
+                    {storeInfo.hours.weekdays}.
                   </p>
                 </div>
               )}
@@ -527,20 +548,15 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || fulfillmentType === "pickup"}
+              disabled={isSubmitting}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-4 font-bold text-white shadow-sm transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-gray-400"
             >
               {isSubmitting ? (
                 "Submitting Your Order..."
-              ) : fulfillmentType === "pickup" ? (
-                <>
-                  <Store className="h-5 w-5" />
-                  Pickup Ordering Coming Soon
-                </>
               ) : (
                 <>
-                  <ShoppingBag className="h-5 w-5" />
-                  Place Order
+                  <MessageCircle className="h-5 w-5" />
+                  Place Order on WhatsApp
                 </>
               )}
             </button>

@@ -92,6 +92,8 @@ export interface OrderItemRecord {
   total: number;
 }
 
+export type FulfillmentType = "delivery" | "pickup";
+
 export interface OrderRecord {
   orderId: string;
   customerId: string;
@@ -99,6 +101,8 @@ export interface OrderRecord {
   mobileNumber: string;
   address: string;
   landmark?: string;
+  /** Absent on orders placed before pickup was supported (= delivery). */
+  fulfillmentType?: FulfillmentType;
   items: OrderItemRecord[];
   subtotal: number;
   deliveryFee: number;

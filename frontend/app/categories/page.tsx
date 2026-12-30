@@ -1,259 +1,138 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { AdminGuard } from "@/components/admin/AdminGuard";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { CategoryFormModal } from "@/components/admin/CategoryFormModal";
-import { TableRowSkeleton } from "@/components/ui/Skeletons";
-import { api, ApiRequestError } from "@/lib/api";
-import { useToast } from "@/context/ToastContext";
+import { useMemo } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, ChevronRight, ShoppingBag } from "lucide-react";
+
+import Navbar from "@/components/home/Navbar";
+import Footer from "@/components/home/Footer";
+import { useCategories } from "@/hooks/useCategories";
 import type { Category } from "@/types";
 
-function CategoriesContent() {
-  const { showToast } = useToast();
+// Customer-facing category browser. (The admin category manager lives at
+// /admin/categories and is a separate, login-protected page.)
+export default function CategoriesPage() {
+  const { categories, isLoading } = useCategories();
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Group by the category's parent group, keeping the store's sort order
+  // both for the groups and for the categories inside each one.
+  const groups = useMemo(() => {
+    const byGroup = new Map<string, Category[]>();
 
-  const load = useCallback(async () => {
-    try {
-      const res = await api.admin.listCategories();
-      setCategories(res.items);
-    } catch (err) {
-      showToast(
-        err instanceof ApiRequestError
-          ? err.message
-          : "Unable to load categories.",
-        "error"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [showToast]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    api.admin
-      .listCategories()
-      .then((res) => {
-        if (isMounted) {
-          setCategories(res.items);
-        }
-      })
-      .catch((err: unknown) => {
-        if (isMounted) {
-          showToast(
-            err instanceof ApiRequestError
-              ? err.message
-              : "Unable to load categories.",
-            "error"
-          );
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [showToast]);
-
-  async function handleToggleActive(category: Category) {
-    try {
-      const updated = await api.admin.updateCategory(
-        category.categoryId,
-        { active: !category.active }
-      );
-
-      setCategories((current) =>
-        current.map((item) =>
-          item.categoryId === category.categoryId ? updated : item
-        )
-      );
-    } catch (err) {
-      showToast(
-        err instanceof ApiRequestError
-          ? err.message
-          : "Unable to update category.",
-        "error"
-      );
-    }
-  }
-
-  async function handleDelete(category: Category) {
-    if (
-      !confirm(
-        `Delete "${category.name}"? Products in this category will remain but lose their category link.`
-      )
-    ) {
-      return;
+    for (const category of categories) {
+      const group = category.parentGroup || "Other";
+      byGroup.set(group, [...(byGroup.get(group) ?? []), category]);
     }
 
-    setDeletingId(category.categoryId);
-
-    try {
-      await api.admin.deleteCategory(category.categoryId);
-
-      showToast("Category deleted.", "success");
-
-      setCategories((current) =>
-        current.filter(
-          (item) => item.categoryId !== category.categoryId
-        )
-      );
-    } catch (err) {
-      showToast(
-        err instanceof ApiRequestError
-          ? err.message
-          : "Unable to delete category.",
-        "error"
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }
+    return Array.from(byGroup.entries());
+  }, [categories]);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-green-950">
-            Categories
+    <main className="min-h-screen bg-[#f8faf7]">
+      <Navbar />
+
+      <div className="border-b border-slate-100 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 text-xs font-medium text-slate-500 sm:px-6 lg:px-8">
+          <Link href="/" className="transition hover:text-green-800">
+            Home
+          </Link>
+          <ChevronRight size={14} />
+          <span className="font-semibold text-green-800">Categories</span>
+        </div>
+      </div>
+
+      <section className="bg-gradient-to-br from-green-950 via-green-900 to-green-800 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-300">
+            Shop by category
+          </p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            Find what you need, faster
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Organize your catalog into categories customers can browse.
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-green-100 sm:text-base">
+            Pick a category to see every product we stock in it.
           </p>
         </div>
+      </section>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditingCategory(null);
-            setIsModalOpen(true);
-          }}
-          className="flex items-center gap-2 rounded-xl bg-green-800 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-950"
-        >
-          <Plus size={17} />
-          Add category
-        </button>
-      </div>
+      <section className="px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-12">
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {Array.from({ length: 10 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="aspect-[4/5] animate-pulse rounded-2xl bg-white"
+                />
+              ))}
+            </div>
+          ) : (
+            groups.map(([group, items]) => (
+              <div key={group}>
+                <div className="mb-5 flex items-end justify-between gap-3">
+                  <h2 className="text-xl font-extrabold text-green-950 sm:text-2xl">
+                    {group}
+                  </h2>
+                  <p className="text-xs font-medium text-slate-500">
+                    {items.length}{" "}
+                    {items.length === 1 ? "category" : "categories"}
+                  </p>
+                </div>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Group</th>
-              <th className="px-4 py-3">Sort order</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-slate-100">
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => (
-                <TableRowSkeleton key={index} columns={5} />
-              ))
-            ) : categories.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-4 py-10 text-center text-slate-500"
-                >
-                  No categories yet.
-                </td>
-              </tr>
-            ) : (
-              categories.map((category) => (
-                <tr key={category.categoryId}>
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {category.name}
-                  </td>
-
-                  <td className="px-4 py-3 text-slate-600">
-                    {category.parentGroup}
-                  </td>
-
-                  <td className="px-4 py-3 text-slate-600">
-                    {category.sortOrder}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(category)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                        category.active
-                          ? "bg-green-100 text-green-800"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+                  {items.map((category) => (
+                    <Link
+                      key={category.categoryId}
+                      href={`/products?category=${encodeURIComponent(
+                        category.categoryId
+                      )}`}
+                      className="group overflow-hidden rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-green-200 hover:shadow-xl hover:shadow-green-950/10 sm:p-3"
                     >
-                      {category.active ? "Active" : "Disabled"}
-                    </button>
-                  </td>
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-green-50">
+                        {category.imageUrl ? (
+                          <Image
+                            src={category.imageUrl}
+                            alt={category.name}
+                            fill
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            unoptimized
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-green-700">
+                            <ShoppingBag size={36} />
+                          </div>
+                        )}
+                      </div>
 
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCategory(category);
-                          setIsModalOpen(true);
-                        }}
-                        aria-label={`Edit ${category.name}`}
-                        className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-green-700"
-                      >
-                        <Pencil size={15} />
-                      </button>
+                      <div className="flex items-start justify-between gap-2 px-1 pb-1 pt-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-extrabold text-green-950 transition-colors group-hover:text-green-700 sm:text-base">
+                            {category.name}
+                          </h3>
+                          {category.description && (
+                            <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500 sm:text-xs">
+                              {category.description}
+                            </p>
+                          )}
+                        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(category)}
-                        disabled={deletingId === category.categoryId}
-                        aria-label={`Delete ${category.name}`}
-                        className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                        <ArrowRight
+                          size={16}
+                          className="mt-0.5 shrink-0 text-green-700 transition-transform group-hover:translate-x-0.5"
+                        />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
-      {isModalOpen && (
-        <CategoryFormModal
-          category={editingCategory}
-          onClose={() => setIsModalOpen(false)}
-          onSaved={() => {
-            setIsModalOpen(false);
-            void load();
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-export default function AdminCategoriesPage() {
-  return (
-    <AdminGuard>
-      <AdminLayout>
-        <CategoriesContent />
-      </AdminLayout>
-    </AdminGuard>
+      <Footer />
+    </main>
   );
 }

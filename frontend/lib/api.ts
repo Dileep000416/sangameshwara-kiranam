@@ -150,6 +150,7 @@ class ApiClient {
     mobileNumber: string;
     address: string;
     landmark?: string;
+    fulfillmentType?: "delivery" | "pickup";
     items: Array<{ productId: string; quantity: number }>;
   }) {
     return this.request<{ order: Order; whatsappUrl: string | null }>("/guest-orders", {

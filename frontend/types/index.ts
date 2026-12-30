@@ -79,6 +79,8 @@ export interface Order {
   mobileNumber: string;
   address: string;
   landmark?: string;
+  /** Absent on orders placed before pickup was supported (= delivery). */
+  fulfillmentType?: "delivery" | "pickup";
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;

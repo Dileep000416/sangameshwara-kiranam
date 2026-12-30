@@ -24,8 +24,7 @@ type SortOption = "discount" | "price-low" | "price-high";
 
 export default function OffersPage() {
   const { products, isLoading, error, refetch } = useProducts({
-    page: 1,
-    pageSize: 60,
+    all: true,
   });
 
   const { categories } = useCategories();

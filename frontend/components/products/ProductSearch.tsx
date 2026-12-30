@@ -24,6 +24,8 @@ interface ProductSearchProps {
 
 type SortOption = "recommended" | "price-low" | "price-high" | "name";
 
+const PAGE_STEP = 24;
+
 export default function ProductSearch({
   initialCategoryId,
   initialSearch,
@@ -45,7 +47,14 @@ export default function ProductSearch({
   const { products, isLoading, error, refetch } = useProducts({
     search: debouncedSearch || undefined,
     category: selectedCategory,
+    all: true,
   });
+
+  // The whole catalog is loaded so sorting and price filters cover every
+  // product; only the rendering is paged. `visibleFor` remembers which
+  // filter combination the count belongs to, so changing any filter starts
+  // again from the first batch.
+  const [visible, setVisible] = useState({ key: "", count: PAGE_STEP });
 
   const minimum = minPrice === "" ? undefined : Number(minPrice);
   const maximum = maxPrice === "" ? undefined : Number(maxPrice);
@@ -104,6 +113,18 @@ export default function ProductSearch({
     inStockOnly,
     sortBy,
   ]);
+
+  const filterKey = [
+    debouncedSearch,
+    selectedCategory ?? "",
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    sortBy,
+  ].join("|");
+  const visibleCount = visible.key === filterKey ? visible.count : PAGE_STEP;
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const remaining = filteredProducts.length - visibleProducts.length;
 
   const selectedCategoryName = categories.find(
     (category) => category.categoryId === selectedCategory
@@ -448,14 +469,38 @@ export default function ProductSearch({
       ) : error ? (
         <ErrorState message={error} onRetry={refetch} />
       ) : filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:gap-5">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.productId}
-              product={product}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:gap-5">
+            {visibleProducts.map((product) => (
+              <ProductCard
+                key={product.productId}
+                product={product}
+              />
+            ))}
+          </div>
+
+          {remaining > 0 && (
+            <div className="flex flex-col items-center gap-3 pt-2">
+              <p className="text-xs font-medium text-slate-500">
+                Showing {visibleProducts.length} of {filteredProducts.length}{" "}
+                products
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setVisible({
+                    key: filterKey,
+                    count: visibleCount + PAGE_STEP,
+                  })
+                }
+                className="rounded-xl border border-green-200 bg-white px-7 py-3 text-sm font-bold text-green-800 shadow-sm transition hover:border-green-300 hover:bg-green-50"
+              >
+                Show {Math.min(PAGE_STEP, remaining)} more
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <EmptyState
           icon={Search}

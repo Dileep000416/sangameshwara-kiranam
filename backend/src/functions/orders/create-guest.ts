@@ -17,6 +17,7 @@ interface CreateGuestOrderRequest {
   mobileNumber: string;
   address: string;
   landmark?: string;
+  fulfillmentType?: string;
   items: GuestCartItemInput[];
 }
 
@@ -43,7 +44,13 @@ export async function handler(
     const body = parseBody<CreateGuestOrderRequest>(event);
     const name = requireString(body.name, "name", { maxLength: 120 });
     const mobileNumber = requireIndianMobile(body.mobileNumber);
-    const address = requireString(body.address, "address", { maxLength: 300 });
+    const fulfillmentType = body.fulfillmentType === "pickup" ? "pickup" : "delivery";
+    // A pickup order has no delivery address; fall back to a readable marker
+    // so the admin order list still shows something meaningful.
+    const address =
+      fulfillmentType === "pickup"
+        ? optionalString(body.address, "address", { maxLength: 300 }) ?? "Store pickup"
+        : requireString(body.address, "address", { maxLength: 300 });
     const landmark = optionalString(body.landmark, "landmark", { maxLength: 120 });
 
     if (!Array.isArray(body.items) || body.items.length === 0) {
@@ -92,7 +99,7 @@ export async function handler(
       });
     }
 
-    const { subtotal, deliveryFee, discount, total } = computeOrderTotals(orderItems);
+    const { subtotal, deliveryFee, discount, total } = computeOrderTotals(orderItems, fulfillmentType);
     const orderId = await generateOrderId();
     const now = new Date().toISOString();
 
@@ -103,6 +110,7 @@ export async function handler(
       mobileNumber,
       address,
       landmark,
+      fulfillmentType,
       items: orderItems,
       subtotal,
       deliveryFee,
